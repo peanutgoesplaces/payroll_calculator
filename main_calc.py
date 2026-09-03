@@ -1,84 +1,84 @@
-from email.message import EmailMessage
 from tkinter import *
-from xml.dom.minidom import ProcessingInstruction
-
 import pandas as pd
 import string
+from datetime import datetime
+from tkinter import messagebox
+from tkinter import Toplevel, Text, END
 
-#from main import total_week_worked
 
 global clock_in
 global total_payroll
 global state
-from datetime import datetime
-from tkinter import messagebox
 
 from pathlib import Path
 
+# Set folder for saved payroll files
 base_dir = Path.home() / "Documents" / "Payroll Calculator" / "Payroll Hours"
 base_dir.mkdir(parents=True, exist_ok=True)
 
-
+# Letters list to check against numeric input
 letters = list(string.ascii_lowercase)
+
+# Dataframe where each employees hours are stored
 payroll_df = pd.DataFrame(columns=['name', 'day', 'time_in', 'time_out', 'time_worked'])
+
+# Dataframe where just their total weekly hours are saved
 hours_worked_df = pd.DataFrame(columns=['Name', 'Hours Worked'])
 
+# Initialize Tkinter
 window = Tk()
 window.title("Payroll Calculator")
 window.minsize(450, 400)
 window.config(padx=5, pady=20)
 
-#days_list = ["Mon", "Tue", "Wed"]
 days_list = ["Mon", "Tues", "Wed", "Thu", "Fri",
              "Sat", "Sun"]
+
 clock_in_entries = []
 clock_out_entries = []
 
 selected_am_list = []
 selected_pm_list = []
 
+# Enter Employee Name
 employee = Entry(width=23)
 employee.insert(0, "Employee Name")
 employee.grid(column = 0, row = 8, columnspan=4)
+
+# Clears default text when you click
 def clear(event):
     if employee.get() == "Employee Name":
         employee.delete(0, END)
 employee.bind("<FocusIn>", clear)
 
-
-# employee_label = Label(text = "Enter Employee Name")
-# employee_label.grid(column = 2, row = 8, pady=20)
-
-
-
-
+# Creates Weekday Label
 for i, day in enumerate(days_list):
     weekday_label = Label(text = day + ":")
     weekday_label.grid(column = 0, row = i+ 1)
 
+# Creates Clock In Input Boxes
 for i, day in enumerate(days_list):
     clock_in_input= Entry(width =10)
     clock_in_input.grid(column =2, row = i + 1, pady = 5)
     clock_in_entries.append (clock_in_input)
 
+# Creates Clock Out Input Boxes
 for i, day in enumerate(days_list):
     clock_out_input = Entry(width=10)
     clock_out_input.grid(column=4, row=i + 1, pady=5, padx=20)
     clock_out_entries.append (clock_out_input)
 
-# default value
-
-
+# Creates AM/PM boxes set to AM for Clock In
 for i, day in enumerate(days_list):
     selected_option_am = StringVar()
-    selected_option_am.set("AM")
+    selected_option_am.set("AM") # default value
 
     am_pm_box = OptionMenu(window, selected_option_am, "AM", "PM")
     am_pm_box.config(font=("Arial", 8))
     am_pm_box.grid(column=3, row=i + 1, pady=5)
     selected_am_list.append(selected_option_am)
 
-
+# Creates AM/PM boxes for clock out set to PM
 for i, day in enumerate(days_list):
     selected_option_pm = StringVar()
     selected_option_pm.set("PM")  # default value
@@ -94,7 +94,7 @@ for i, day in enumerate(days_list):
 print_box = Text(height=10, width=25)
 print_box.grid(column = 4, row = 8, columnspan=4)
 
-
+# Formats string input to military time then returns datetime format. Accounts for midnight.
 def clocking_in(in_time, i):
     global clock_in
     global t1
@@ -108,10 +108,16 @@ def clocking_in(in_time, i):
 
     if len(in_time) < 3:
         in_time = in_time + "00"
+    if len(in_time) > 4:
+        print_box.insert(END, "Invalid Input \n")
 
     if selected_am_list[i].get().lower() == "pm":
         in_time = in_time[:-2] + ":" + in_time[-2:]
         split_time = in_time.split(":")
+        if int(split_time[0]) > 12:
+            print_box.insert(END, "Invalid Input \n")
+        if int(split_time[1])>60:
+            print_box.insert(END, "Invalid Input \n")
         if split_time[0] != "12":
             pm_time = int(split_time[0]) + 12
             clock_in = str(pm_time) + ":" + split_time[1]
@@ -123,16 +129,21 @@ def clocking_in(in_time, i):
 
     if selected_am_list[i].get().lower() == "am":
         in_time = in_time[:-2] + ":" + in_time[-2:]
+        if int(in_time.split(":")[1]) > 60:
+            print_box.insert(END, "Invalid Input \n")
+        if int(in_time.split(":")[0]) > 12:
+            print_box.insert(END, "Invalid Input \n")
         if in_time.split(":")[0] == "12":
             clock_in = int(in_time.split(":")[0]) - 12
-            clock_in = "0" + str(clock_in) + ":" + in_time.split(":")[1]
+            clock_in = "0" + str(clock_in) + ":" + in_time.split(":")[1] # 00:30
+
 
         else:
             clock_in = in_time
     return datetime.strptime(clock_in, "%H:%M")
 
 
-
+# Formats string input to military time then returns datetime format. Accounts for midnight.
 def clocking_out(out_time, i):
     global clock_out
     global t2
@@ -146,10 +157,16 @@ def clocking_out(out_time, i):
 
     if len(out_time) < 3:
         out_time = out_time + "00"
+    if len(out_time) > 4:
+        print_box.insert(END, "Invalid Input \n")
 
     if selected_pm_list[i].get().lower() == "pm":
         out_time = out_time[:-2] + ":" + out_time[-2:]
         split_time = out_time.split(":")
+        if int(split_time[0]) > 12:
+            print_box.insert(END, "Invalid Input \n")
+        if int(split_time[1])>60:
+            print_box.insert(END, "Invalid Input \n")
         if split_time[0] != "12":
             pm_time = int(split_time[0]) + 12
             clock_out = str(pm_time) + ":" + split_time[1]
@@ -164,6 +181,10 @@ def clocking_out(out_time, i):
         if out_time.split(":")[0] == "12":
             clock_out = int(out_time.split(":")[0]) - 12
             clock_out = "0" + str(clock_out) + ":" + out_time.split(":")[1]
+        elif int(out_time.split(":")[1]) > 60:
+            print_box.insert(END, "Invalid Input \n")
+        elif int(out_time.split(":")[0]) > 12:
+            print_box.insert(END, "Invalid Input \n")
 
         else:
             clock_out = out_time
@@ -172,7 +193,7 @@ def clocking_out(out_time, i):
 
 
 
-
+# Calculates time worked for each day and displays in print box with a sum of hours worked - but does not save
 def calculate_hours():
     global payroll_df
     global new_row
@@ -192,18 +213,28 @@ def calculate_hours():
         in_raw = clock_in_entries[i].get()
         out_raw = clock_out_entries[i].get()
 
+        # Returns military times
         t1 = clocking_in(in_raw,i)
         t2 = clocking_out(out_raw,i)
 
         if t1 is None or t2 is None:
             continue
 
+
         difference = abs(t2 - t1)
 
+        # Returns Whole Number of difference.seconds divided by an hour
+        # For example if 8.5hrs or 30420 seconds then divided by how many seconds in an hour = 8.45 - remainder 8 hours
         hours = difference.seconds // 3600
+        # 8 hours is 28,800
+
+        # Modulo returns Remainder of difference
+        # I.E. 30420 seconds modulo 3600 is 1620. 30420 is 8 hours and 1620 seconds
         minutes = (difference.seconds % 3600) // 60
+        # 1620 seconds is 27 minutes
 
         time_worked = round(hours + minutes / 60, 2)
+        # 8.27 hours is 8 + (27/60) = 8.45 hours
 
         new_row = {
             'name': employee_name,
@@ -224,9 +255,6 @@ def calculate_hours():
 
         payroll_copy = payroll_df.copy()
 
-
-
-
         payroll_copy['time_in'] = pd.to_datetime(payroll_copy['time_in'], format="%H:%M")
         payroll_copy['time_out'] = pd.to_datetime(payroll_copy['time_out'], format="%H:%M")
         payroll_copy['time_in'] = payroll_copy['time_in'].dt.strftime("%#I:%M %p").fillna("Off")
@@ -244,7 +272,7 @@ def calculate_hours():
 
 state = {}
 
-
+# Saves each employees total work week hours to new dataframe
 def save_employee():
     global hours_worked_df
     global total_payroll
@@ -254,7 +282,7 @@ def save_employee():
         "Name": employee_name,
         "Hours Worked": round(total_week_worked,2)
     }
-
+    # Rewrites employee hours if name already exists
     if employee_name in hours_worked_df['Name'].values:
         hours_worked_df.loc[
             hours_worked_df["Name"] == employee_name,'Hours Worked'] = total_week_worked
@@ -262,7 +290,6 @@ def save_employee():
     else:
         hours_worked_df = pd.concat([hours_worked_df, pd.DataFrame([new_row2])], ignore_index=True)
 
-    #print(hours_worked_df)
     global total_payroll
     total_payroll = hours_worked_df['Hours Worked'].sum()
     state['Total Payroll'] = hours_worked_df['Hours Worked'].sum()
@@ -289,13 +316,6 @@ append_button = Button(text = " Add  \n"
 append_button.config(width=12)
 append_button.grid(column = 2, row = 10)
 
-
-
-
-
-
-from tkinter import Toplevel, Text, END
-
 def delete_entry():
     global hours_worked_df
     hours_worked_df = hours_worked_df.loc[
@@ -306,8 +326,9 @@ def delete_entry():
     total_payroll = hours_worked_df['Hours Worked'].sum()
     text.insert(END, f"Total Payroll: {total_payroll:.2f} Hours")
     remove_popup.destroy()
-    return total_payroll, hours_worked_df
+    #return total_payroll, hours_worked_df
 
+# Allows removal of employee's payroll entry by typing out the exact name
 def remove_entry_window():
     global remove_entry
     global remove_popup
@@ -325,6 +346,7 @@ def remove_entry_window():
     remove_label = Label(remove_popup, text = "Choose Name")
     remove_label.pack()
 
+# Displays Pop Up with Employee Name and Total Hours Worked
 def show_df():
     global text
     global hours_worked_df
@@ -400,25 +422,20 @@ def save_prompt():
     Radiobutton(check_frame, text="Don't Email", variable=email_var, value=False).pack(side=RIGHT, padx=40)
 
 def send_email():
-    global save_type
-    global total_row
-    export_df = hours_worked_df.copy()
+    # global save_type
+    # global total_row
+
     total_row = {
         'Name': "Total Payroll",
-        'Hours Worked': total_payroll
+        'Hours Worked': f"{total_payroll}:.2f"
     }
 
     export_df = pd.concat([hours_worked_df, pd.DataFrame([total_row])], ignore_index=True)
-    #print(export_df)
 
-    filename = f"Meyers Payroll {datetime.now().month}-{datetime.now().day}.csv"
+    filename = f"Payroll {datetime.now().month}-{datetime.now().day}.csv"
     file_path = base_dir / filename
-    #print(filename)
-    #print(file_path)
 
     export_df.to_csv(file_path, index=False)
-    # print("File saved as \n"
-    #       f"Meyers Payroll - {filename}")
 
     import smtplib
     from email.message import EmailMessage
@@ -435,12 +452,10 @@ def send_email():
     msg['To'] = receiver
     msg.set_content("Hi, attached is the CSV file you requested.")
 
-    #csv_name = filename
-
     # Attach the CSV file
     with open(file_path, "rb") as f:
         file_data = f.read()
-        file_name = f.name
+        filename = f.name
 
     msg.add_attachment(file_data, maintype="application", subtype="csv", filename=filename)
 
@@ -449,7 +464,7 @@ def send_email():
         smtp.login(sender, password)
         smtp.send_message(msg)
 
-    #print("Your CSV file has been sent successfully")
+
         messagebox.showinfo("Success", "Your CSV file has been sent successfully")
 
 
@@ -458,41 +473,34 @@ save_button = Button(text="Save"
                         font=("Arial", 12), pady=2 )
 save_button.grid(column=5, row=10, columnspan=3)
 
-
-
-# email_button = Button(text="Save"
-#                         , command=send_email,width=10, height=0,
-#                         font=("Arial", 12), pady=2 )
-# email_button.grid(column=5, row=10, columnspan=3)
-
+# Can choose to save payroll dataframe as CSV or TXT. TO email or not email/
 def save_file():
-    global total_row
+    #global total_row
     global hours_worked_df
-    export_df = hours_worked_df.copy()
+
     total_row = {
         'Name': "Total Payroll",
-        'Hours Worked': total_payroll
+        'Hours Worked': f"{total_payroll}:.2f"
     }
 
     export_df = pd.concat([hours_worked_df, pd.DataFrame([total_row])], ignore_index=True)
-    #print(export_df)
+
+
     if save_type.get() == "CSV":
         filename = f"Payroll {datetime.now().month}-{datetime.now().day}.csv"
         export_df.to_csv(base_dir / filename, index=False)
-        print("Complete CSV")
         messagebox.showinfo("Success", "Your CSV file has been saved successfully")
+
     if save_type.get() == "TXT":
         filename = f"Payroll {datetime.now().month}-{datetime.now().day}.txt"
         file_path = base_dir / filename
 
         with open(file_path, "w") as f:
             f.write(export_df.to_string(index=False))
-
-            print("Complete TXT")
             messagebox.showinfo("Success", "Your TXT file has been saved successfully")
 
-    if email_var.get() == True:
+    if email_var.get():
         send_email()
-        print("Complete Email")
+
 
 window.mainloop()
